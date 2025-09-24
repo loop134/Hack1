@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Rural Classroom - Low Bandwidth Virtual Classroom</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="./styles.css" />
+    <!-- Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+    <!-- html2canvas for screenshots -->
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800">
+    <!-- App Container -->
+    <div id="app" class="min-h-screen flex flex-col">
+        <!-- Top Nav -->
+        <header class="bg-white border-b border-slate-200">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <div class="h-9 w-9 rounded bg-indigo-600 text-white flex items-center justify-center font-bold">RC</div>
+                    <h1 class="text-lg sm:text-xl font-semibold">Rural Classroom</h1>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button id="mobileMenuBtn" class="sm:hidden p-2 rounded hover:bg-slate-100" title="Menu">
+                        <span class="material-symbols-outlined">menu</span>
+                    </button>
+                    <div id="top-notify" class="relative hidden">
+                        <button id="notifyButton" class="relative p-2 rounded hover:bg-slate-100" title="Notifications">
+                            <span class="material-symbols-outlined">notifications</span>
+                            <span id="notifyBadge" class="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-red-500 text-white text-[10px] flex items-center justify-center">0</span>
+                        </button>
+                        <div id="notifyDropdown" class="hidden absolute right-0 mt-2 w-80 max-h-96 overflow-auto bg-white border border-slate-200 rounded shadow-lg z-50"></div>
+                    </div>
+                    <div id="currentUser" class="hidden items-center gap-2">
+                        <img id="currentUserAvatar" class="h-8 w-8 rounded-full object-cover" alt="avatar" />
+                        <div class="text-sm user-meta">
+                            <div id="currentUserName" class="font-medium">Guest</div>
+                            <div id="currentUserRole" class="text-slate-500">Role</div>
+                        </div>
+                    </div>
+                    <button id="logoutBtn" class="hidden px-3 py-1.5 rounded border text-sm hover:bg-slate-50">Logout</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <div class="flex-1 flex">
+            <!-- Sidebar -->
+            <aside id="sidebar" class="hidden w-64 bg-white border-r border-slate-200 p-4 overflow-y-auto">
+                <nav id="sideNav" class="space-y-1"></nav>
+            </aside>
+
+            <!-- Views -->
+            <main id="viewRoot" class="flex-1 overflow-y-auto">
+                <!-- Login View -->
+                <section id="view-login" class="min-h-[calc(100vh-57px)] flex items-center justify-center p-4">
+                    <div class="w-full max-w-md bg-white shadow-md rounded-lg p-6">
+                        <h2 class="text-xl font-semibold mb-4">Login</h2>
+                        <div class="space-y-3">
+                            <label class="block">
+                                <span class="text-sm">Role</span>
+                                <select id="loginRole" class="mt-1 w-full border rounded px-3 py-2">
+                                    <option value="student">Student</option>
+                                    <option value="teacher">Teacher</option>
+                                    <option value="admin">Admin</option>
+                                </select>
+                            </label>
+                            <label class="block">
+                                <span class="text-sm">User ID</span>
+                                <input id="loginUserId" class="mt-1 w-full border rounded px-3 py-2" placeholder="e.g. stu001" />
+                            </label>
+                            <label class="block">
+                                <span class="text-sm">Password</span>
+                                <input id="loginPassword" type="password" class="mt-1 w-full border rounded px-3 py-2" placeholder="••••••" />
+                            </label>
+                            <button id="loginBtn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white rounded px-3 py-2">Sign In</button>
+                            <div class="text-xs text-slate-500">Use seeded accounts like: student: stu001/123456, teacher: tch001/123456, admin: admin/admin</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Generic Dashboard Wrapper -->
+                <section id="view-dashboard" class="hidden p-4">
+                    <div id="dashboardActions" class="hidden mb-4 flex items-center gap-2">
+                        <button id="dashScheduleBtn" class="px-3 py-1.5 rounded bg-indigo-600 text-white">Schedule Meeting</button>
+                        <button id="dashCreateQuizBtn" class="px-3 py-1.5 rounded bg-emerald-600 text-white">Create Quiz</button>
+                    </div>
+                    <div id="dashboardContent" class="space-y-4"></div>
+                </section>
+
+                <!-- Admin: Users Management -->
+                <section id="view-admin-users" class="hidden p-4">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-xl font-semibold">Manage Users</h2>
+                        <button id="addUserBtn" class="px-3 py-1.5 rounded bg-indigo-600 text-white">Add User</button>
+                    </div>
+                    <div class="mt-4 grid gap-4 md:grid-cols-2">
+                        <div class="bg-white rounded border p-4">
+                            <h3 class="font-semibold mb-2">Students</h3>
+                            <div id="adminStudents" class="space-y-2"></div>
+                        </div>
+                        <div class="bg-white rounded border p-4">
+                            <h3 class="font-semibold mb-2">Teachers</h3>
+                            <div id="adminTeachers" class="space-y-2"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Teacher: Groups & Students -->
+                <section id="view-teacher-groups" class="hidden p-4">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-xl font-semibold">Student Groups</h2>
+                        <button id="addGroupBtn" class="px-3 py-1.5 rounded bg-indigo-600 text-white">Create Group</button>
+                    </div>
+                    <div id="groupsList" class="mt-4 grid gap-4 md:grid-cols-2"></div>
+                </section>
+
+                <!-- Teacher: Materials / Resources / Quizzes -->
+                <section id="view-teacher-content" class="hidden p-4 space-y-6">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-xl font-semibold">Materials & Resources</h2>
+                        <div class="flex items-center gap-2">
+                            <button id="addMaterialBtn" class="px-3 py-1.5 rounded bg-indigo-600 text-white">Add Resource</button>
+                        </div>
+                    </div>
+                    <div id="teacherMaterials" class="grid gap-4 md:grid-cols-2"></div>
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-xl font-semibold">Quizzes / Polls / Assignments</h2>
+                        <div class="flex items-center gap-2">
+                            <button id="addQuizBtn" class="px-3 py-1.5 rounded bg-indigo-600 text-white">Create Quiz/Poll</button>
+                            <button id="addAssignmentBtn" class="px-3 py-1.5 rounded bg-emerald-600 text-white">Create Assignment</button>
+                        </div>
+                    </div>
+                    <div id="teacherQuizzes" class="grid gap-4 md:grid-cols-2"></div>
+                </section>
+
+                <!-- Teacher: Timetable -->
+                <section id="view-teacher-timetable" class="hidden p-4">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-xl font-semibold">Schedule Meetings</h2>
+                        <button id="addMeetingBtn" class="px-3 py-1.5 rounded bg-indigo-600 text-white">Schedule</button>
+                    </div>
+                    <div id="teacherMeetings" class="mt-4 grid gap-4 md:grid-cols-2"></div>
+                </section>
+
+                <!-- Student: Materials / Resources / Quizzes / Notes / Timetable -->
+                <section id="view-student-materials" class="hidden p-4">
+                    <h2 class="text-xl font-semibold mb-3">Materials</h2>
+                    <div id="studentMaterials" class="grid gap-4 md:grid-cols-2"></div>
+                </section>
+                <section id="view-student-resources" class="hidden p-4">
+                    <h2 class="text-xl font-semibold mb-3">Resources (Videos & Transcripts)</h2>
+                    <div id="studentResources" class="grid gap-4 md:grid-cols-2"></div>
+                </section>
+                <section id="view-student-quizzes" class="hidden p-4">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-xl font-semibold">Quizzes & Polls</h2>
+                        <div class="flex items-center gap-2">
+                            <select id="leaderboardFilter" class="border rounded px-2 py-1 text-sm">
+                                <option value="all">All</option>
+                            </select>
+                            <button id="refreshQuizzesBtn" class="px-3 py-1.5 rounded border">Refresh</button>
+                        </div>
+                    </div>
+                    <div id="studentQuizzes" class="mt-4 grid gap-4 md:grid-cols-2"></div>
+                    <div class="mt-6">
+                        <h3 class="font-semibold mb-2">Leaderboard</h3>
+                        <div id="leaderboard" class="bg-white border rounded p-4 overflow-x-auto"></div>
+                    </div>
+                </section>
+                <section id="view-student-notes" class="hidden p-4">
+                    <h2 class="text-xl font-semibold mb-3">My Notes</h2>
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <textarea id="notesEditor" class="w-full h-64 border rounded p-3" placeholder="Write your notes here..."></textarea>
+                        <div>
+                            <button id="saveNotesBtn" class="px-3 py-1.5 rounded bg-indigo-600 text-white">Save Notes</button>
+                            <div id="notesSavedAt" class="text-sm text-slate-500 mt-2"></div>
+                        </div>
+                    </div>
+                </section>
+                <section id="view-student-timetable" class="hidden p-4">
+                    <h2 class="text-xl font-semibold mb-3">Timetable</h2>
+                    <div id="studentMeetings" class="grid gap-4 md:grid-cols-2"></div>
+                </section>
+
+                <!-- Analytics -->
+                <section id="view-analytics" class="hidden p-4">
+                    <h2 class="text-xl font-semibold mb-4">Analytics</h2>
+                    <div class="grid gap-4 md:grid-cols-2">
+                        <div class="bg-white border rounded p-4">
+                            <h3 class="font-semibold">Attendance</h3>
+                            <div id="attendanceChart" class="mt-3 text-sm"></div>
+                        </div>
+                        <div class="bg-white border rounded p-4">
+                            <h3 class="font-semibold">Quiz Competition Analysis</h3>
+                            <div id="quizAnalysis" class="mt-3 text-sm"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Meeting UI -->
+                <section id="view-meeting" class="hidden p-0">
+                    <div class="grid lg:grid-cols-[1fr_320px] min-h-[calc(100vh-57px)]">
+                        <!-- Video Area -->
+                        <div class="relative bg-black flex flex-col">
+                            <div id="videoStage" class="flex-1 flex items-center justify-center text-white">
+                                <div class="text-center">
+                                    <div class="text-5xl font-bold">Live Session</div>
+                                    <div class="mt-2 text-slate-300">Low-bandwidth optimized demo</div>
+                                </div>
+                            </div>
+                            <!-- Controls Bar -->
+                            <div class="p-3 bg-slate-900/80 text-white flex items-center justify-center gap-4 controls-bar">
+                                <button id="meetingToggleChat" class="icon-btn" title="Chat">
+                                    <span class="material-symbols-outlined">chat</span>
+                                </button>
+                                <button id="meetingTogglePoll" class="icon-btn" title="Polls">
+                                    <span class="material-symbols-outlined">how_to_vote</span>
+                                </button>
+                                <button id="downloadTranscriptBtn" class="icon-btn" title="Download Transcript">
+                                    <span class="material-symbols-outlined">description</span>
+                                </button>
+                                <button id="screenshotBtn" class="icon-btn" title="Take Screenshot">
+                                    <span class="material-symbols-outlined">photo_camera</span>
+                                </button>
+                                <button id="meetingTogglePeople" class="icon-btn" title="People">
+                                    <span class="material-symbols-outlined">group</span>
+                                </button>
+                                <button id="leaveMeetingBtn" class="ml-auto px-3 py-1.5 rounded bg-red-600">Leave</button>
+                            </div>
+                        </div>
+                        <!-- Right Panel (hidden until toggled) -->
+                        <div id="meetingRightPanel" class="hidden lg:block bg-white border-l border-slate-200">
+                            <div class="h-full grid grid-rows-[auto_1fr]">
+                                <div id="meetingTabs" class="flex border-b">
+                                    <button data-tab="chat" class="tab-btn active">Chat</button>
+                                    <button data-tab="polls" class="tab-btn">Polls</button>
+                                    <button data-tab="people" class="tab-btn">People</button>
+                                    <button data-tab="shots" class="tab-btn">Screenshots</button>
+                                </div>
+                                <div id="meetingTabContent" class="overflow-y-auto">
+                                    <div data-panel="chat" class="panel p-3"></div>
+                                    <div data-panel="polls" class="panel hidden p-3"></div>
+                                    <div data-panel="people" class="panel hidden p-3"></div>
+                                    <div data-panel="shots" class="panel hidden p-3"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+
+        <!-- Modals Root -->
+        <div id="modalRoot"></div>
+    </div>
+
+    <script src="./app.js"></script>
+</body>
+</html>
+
+
